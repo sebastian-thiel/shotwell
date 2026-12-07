@@ -1252,6 +1252,11 @@ public abstract class Photo : PhotoSource, Dateable, Positionable {
                 exposure_time = params.exposure_time_override;
         }
 
+        // photos from messengers like WhatsApp often carry no EXIF date; fall back to the
+        // file's modification time so they are not sorted into "unknown"
+        if (exposure_time == 0)
+            exposure_time = timestamp.tv_sec;
+
         // verify basic mechanics of photo: RGB 8-bit encoding
         if (detected.colorspace != Gdk.Colorspace.RGB 
             || detected.channels < 3 
