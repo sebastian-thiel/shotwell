@@ -124,7 +124,7 @@ public class VideoReader {
         // make sure params has a valid md5
         assert(params.md5 != null);
 
-        time_t exposure_time = params.exposure_time_override;
+        time_t exposure_time = 0;
         string title = "";
         string comment = "";
         
@@ -149,14 +149,8 @@ public class VideoReader {
             VideoMetadata metadata = reader.read_metadata();
             MetadataDateTime? creation_date_time = metadata.get_creation_date_time();
             
-            if (creation_date_time != null && creation_date_time.get_timestamp() != 0) {
-                // keep the override (e.g. 01.01. of the source folder's year) if the video's
-                // own year differs from the override's year
-                if (params.exposure_time_override == 0 ||
-                    new DateTime.from_unix_local(creation_date_time.get_timestamp()).get_year() ==
-                        new DateTime.from_unix_local(params.exposure_time_override).get_year())
-                    exposure_time = creation_date_time.get_timestamp();
-            }
+            if (creation_date_time != null && creation_date_time.get_timestamp() != 0)
+                exposure_time = creation_date_time.get_timestamp();
             
             string? video_title = metadata.get_title();
             string? video_comment = metadata.get_comment();
@@ -172,6 +166,19 @@ public class VideoReader {
             // Use time reported by Gstreamer, if available.
             exposure_time = (time_t) (reader.timestamp != null ? 
                 reader.timestamp.to_unix() : 0);
+        }
+        
+        // videos from messengers often carry no creation date; fall back to the file's
+        // modification time so they are not sorted into "unknown"
+        if (exposure_time == 0)
+            exposure_time = timestamp.tv_sec;
+
+        // if an exposure time override was supplied (e.g. 01.01. of the year of the source
+        // folder) and the video's own year differs from it, use the override
+        if (params.exposure_time_override != 0) {
+            int file_year = new DateTime.from_unix_local(exposure_time).get_year();
+            if (file_year != new DateTime.from_unix_local(params.exposure_time_override).get_year())
+                exposure_time = params.exposure_time_override;
         }
         
         params.row.video_id = VideoID();

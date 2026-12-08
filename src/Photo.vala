@@ -1243,19 +1243,18 @@ public abstract class Photo : PhotoSource, Dateable, Positionable {
             rating = detected.metadata.get_rating();
         }
 
-        // if an exposure time override was supplied (e.g. 01.01. of the year of the source
-        // folder) and the file's own year differs from it, use the override
-        if (params.exposure_time_override != 0) {
-            int file_year = (exposure_time != 0)
-                ? new DateTime.from_unix_local(exposure_time).get_year() : -1;
-            if (file_year != new DateTime.from_unix_local(params.exposure_time_override).get_year())
-                exposure_time = params.exposure_time_override;
-        }
-
         // photos from messengers like WhatsApp often carry no EXIF date; fall back to the
         // file's modification time so they are not sorted into "unknown"
         if (exposure_time == 0)
             exposure_time = timestamp.tv_sec;
+
+        // if an exposure time override was supplied (e.g. 01.01. of the year of the source
+        // folder) and the file's own year differs from it, use the override
+        if (params.exposure_time_override != 0) {
+            int file_year = new DateTime.from_unix_local(exposure_time).get_year();
+            if (file_year != new DateTime.from_unix_local(params.exposure_time_override).get_year())
+                exposure_time = params.exposure_time_override;
+        }
 
         // verify basic mechanics of photo: RGB 8-bit encoding
         if (detected.colorspace != Gdk.Colorspace.RGB 
