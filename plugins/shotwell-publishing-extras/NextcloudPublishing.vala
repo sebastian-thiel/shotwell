@@ -446,11 +446,11 @@ public class NextcloudPublisher : Spit.Publishing.Publisher, GLib.Object {
         return false;
     }
 
-    // Append a stamp block to a comment, keeping any existing text.
-    internal static string append_stamp_block(string? comment, string block) {
+    // Prepend a stamp block to a comment, keeping any existing text after it.
+    internal static string prepend_stamp_block(string? comment, string block) {
         if (comment == null || comment.strip() == "")
             return block;
-        return comment.strip() + "\n\n" + block;
+        return block + "\n\n" + comment.strip();
     }
 
     // True if the comment already has a share stamp for the given remote path.
@@ -1033,7 +1033,7 @@ public class NextcloudPublisher : Spit.Publishing.Publisher, GLib.Object {
                     Spit.Publishing.Publishable.PARAM_STRING_COMMENT);
                 string new_comment = (old == null || old.strip() == "")
                     ? entry.str
-                    : old.strip() + "\n\n" + entry.str;
+                    : entry.str + "\n\n" + old.strip();
                 publishables[i].set_param_string(Spit.Publishing.Publishable.PARAM_STRING_COMMENT,
                     new_comment);
             }
@@ -1055,7 +1055,7 @@ public class NextcloudPublisher : Spit.Publishing.Publisher, GLib.Object {
                 if (!has_stamp_for(ev_comment, target_path))
                     publishables[i].set_param_string(
                         Spit.Publishing.Publishable.PARAM_STRING_EVENTCOMMENT,
-                        append_stamp_block(ev_comment, entry.str));
+                        prepend_stamp_block(ev_comment, entry.str));
             }
         }
 
